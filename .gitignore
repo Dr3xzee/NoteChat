@@ -1,0 +1,6 @@
+.env
+*.env
+key.env
+.netlify
+index.json
+node_modules

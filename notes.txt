@@ -1,0 +1,22 @@
+BYTE CLUB HANDBOOK (made-up demo data)
+
+About
+Byte Club is a student tech community for people learning to build software. Beginners are welcome and no experience is needed.
+
+Meetings
+The club meets every Wednesday at 4pm in Room 12 of the Science Block. Sessions last two hours. The first hour is a lesson and the second hour is free building time.
+
+Membership
+To join, fill the form at the front desk and pay the yearly fee of 2,000 naira. Members who miss four meetings in a row are marked inactive.
+
+Tracks
+There are three tracks: web development, mobile development and UI design. You can switch tracks once per semester.
+
+Projects
+Every member must ship one project per semester. Projects can be solo or in teams of up to three people. Demo Day holds in the last week of the semester.
+
+Laptops
+The club has five shared laptops. Book one with the lab lead at least a day before the meeting. Laptops must not leave the room.
+
+Leadership
+The president is Ada, the lab lead is Musa and the treasurer is Tobi.

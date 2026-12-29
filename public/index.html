@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NoteChat</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f5f6f8;
+    --ink: #0f1115;
+    --sub: #6b7280;
+    --line: rgba(15, 17, 21, 0.08);
+    --glass: rgba(255, 255, 255, 0.55);
+    --glass-strong: rgba(255, 255, 255, 0.75);
+    --accent: #0f1115;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Inter", "SF Pro Display", system-ui, sans-serif;
+    background:
+      radial-gradient(1200px 600px at 15% -10%, rgba(0,0,0,0.05), transparent 60%),
+      radial-gradient(900px 500px at 110% 10%, rgba(0,0,0,0.04), transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    max-width: 720px;
+    margin: auto;
+    padding: 48px 20px 32px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+  }
+  h1 {
+    font-size: 1.9rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    margin: 0 0 6px;
+  }
+  p { color: var(--sub); margin: 0 0 20px; }
+
+  /* ---------- glass panels (backdrop blur lives here only) ---------- */
+  .msg, details {
+    background: var(--glass);
+    backdrop-filter: blur(14px) saturate(1.2);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2);
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 2px rgba(15,17,21,0.04), inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+  /* form controls: solid white glass, no backdrop-filter so they stay fully interactive */
+  input[type="text"], input[type="file"], button {
+    appearance: none;
+    -webkit-appearance: none;
+    background: var(--glass-strong);
+    border: 1px solid var(--line);
+    box-shadow: 0 1px 2px rgba(15,17,21,0.04), inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+
+  .msg {
+    white-space: pre-wrap;
+    padding: 12px 16px;
+    margin: 8px 0;
+    border-radius: 14px;
+    line-height: 1.55;
+    color: var(--ink);
+  }
+  .msg.ai { background: var(--glass-strong); }
+  .msg.you {
+    background: #0f1115;
+    color: #fff;
+    margin-left: 15%;
+    border-color: transparent;
+    box-shadow: 0 8px 20px rgba(15,17,21,0.15);
+  }
+  .msg.you details, .msg.you p { color: rgba(255,255,255,0.7); }
+
+  .row { display: flex; gap: 8px; margin: 10px 0; }
+  input[type="text"] {
+    flex: 1;
+    border-radius: 12px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  input[type="text"]::placeholder { color: var(--sub); }
+  input[type="text"]:focus {
+    border-color: rgba(15,17,21,0.25);
+    box-shadow: 0 0 0 3px rgba(15,17,21,0.06), inset 0 1px 0 rgba(255,255,255,0.6);
+  }
+  input[type="file"] {
+    display: block;
+    width: 100%;
+    border-radius: 12px;
+    padding: 10px;
+    margin: 4px 0 8px;
+    color: var(--sub);
+    font-size: .85rem;
+  }
+  input, button { font: inherit; padding: 10px 14px; color: var(--ink); }
+
+  button {
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: .9rem;
+    transition: transform .15s, background .2s, box-shadow .2s;
+  }
+  button:hover { background: var(--glass-strong); transform: translateY(-1px); box-shadow: 0 6px 16px rgba(15,17,21,0.08); }
+  button:active { transform: translateY(0); }
+  #send { background: #0f1115; color: #fff; border-color: transparent; }
+  #send:hover { background: #000; }
+
+  #chat {
+    background: rgba(255,255,255,0.35);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 12px 14px;
+    margin: 12px 0;
+    min-height: 120px;
+  }
+  #status { font-size: .85rem; color: var(--sub); min-height: 1.2em; margin: 6px 0; }
+
+  details { border-radius: 10px; padding: 8px 10px; margin-top: 10px; font-size: .82em; color: var(--sub); }
+  details summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+  details p { margin: 6px 0 0; }
+
+  footer {
+    margin-top: auto;
+    padding-top: 36px;
+    text-align: center;
+    font-size: .78rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--sub);
+  }
+  footer b { color: var(--ink); font-weight: 600; }
+
+  @media (max-width: 560px) {
+    body { padding-top: 32px; }
+    .msg.you { margin-left: 5%; }
+  }
+
+</style>
+<base target="_blank">
+</head>
+<body>
+<h1>NoteChat</h1>
+<p>Upload up to 5 notes (.txt, .md, .pdf), then ask anything.</p>
+<input id="files" type="file" multiple accept=".txt,.md,.pdf">
+<p id="status"></p>
+<div id="chat"></div>
+<div class="row">
+  <button data-task="Summarize these notes, one short section per file.">Summarize</button>
+  <button data-task="Write 5 quiz questions from these notes, with the answers at the end.">Quiz me</button>
+</div>
+<div class="row">
+  <input id="q" type="text" placeholder="Ask about your notes">
+  <button id="send">Send</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+const $ = (id) => document.getElementById(id);
+let index = [], docs = "", history = [], busy = false;
+
+async function api(body) {
+  const res = await fetch("/api/ai", { method: "POST", body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({ error: "The server took too long. Try again or use smaller files." }));
+  if (data.error) throw new Error(data.error);
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+
+async function read(file) {
+  if (!file.name.toLowerCase().endsWith(".pdf")) return file.text();
+  const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
+  let out = "";
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const content = await (await pdf.getPage(p)).getTextContent();
+    out += content.items.map((i) => i.str).join(" ") + "\n";
+  }
+  return out;
+}
+
+function add(text, who) {
+  const el = document.createElement("div");
+  el.className = "msg " + who;
+  el.textContent = text;
+  $("chat").append(el);
+  el.scrollIntoView();
+  return el;
+}
+
+$("files").onchange = async (e) => {
+  const files = [...e.target.files];
+  index = []; docs = ""; history = []; $("chat").textContent = "";
+  if (files.length > 5) return ($("status").textContent = "Pick 5 files max.");
+  busy = true;
+  $("status").textContent = "Reading your notes...";
+  try {
+    const chunks = [];
+    for (const file of files) {
+      const text = await read(file);
+      docs += `\n\n### ${file.name}\n${text}`;
+      for (let i = 0; i < text.length; i += 800)
+        chunks.push({ file: file.name, text: text.slice(i, i + 1000) });
+    }
+    if (docs.length > 150000) throw new Error("Those notes are too long, try smaller files.");
+    for (let i = 0; i < chunks.length; i += 20) {
+      const batch = chunks.slice(i, i + 20);
+      const { vectors } = await api({ texts: batch.map((c) => `${c.file}\n${c.text}`) });
+      batch.forEach((c, j) => (c.vector = vectors[j]));
+    }
+    index = chunks;
+    $("status").textContent = `Ready: ${files.map((f) => f.name).join(", ")}`;
+  } catch (err) {
+    docs = "";
+    $("status").textContent = err.message;
+  }
+  busy = false;
+};
+
+const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
+const similarity = (a, b) => dot(a, b) / Math.sqrt(dot(a, a) * dot(b, b));
+
+// full = true sends every note (summary, quiz). Otherwise only the closest chunks.
+async function ask(question, full) {
+  if (busy) return;
+  if (!index.length) return ($("status").textContent = "Upload some notes first.");
+  busy = true;
+  add(question, "you");
+  const reply = add("Thinking...", "ai");
+  try {
+    let context = docs, sources = [];
+    if (!full) {
+      const last = history.at(-1)?.question || "";
+      const { vectors } = await api({ texts: [`${last}\n${question}`] });
+      sources = index
+        .map((c) => ({ ...c, score: similarity(vectors[0], c.vector) }))
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 6);
+      context = sources.map((c) => `[${c.file}]\n${c.text}`).join("\n---\n");
+    }
+    const past = history.slice(-3).map((h) => `User: ${h.question}\nAI: ${h.answer}`).join("\n");
+    const { answer } = await api({
+      prompt: `You help the user with their notes. Use only the notes below. If the answer isn't there, say so. Reply in plain text, no markdown.\n\nNotes:\n${context}\n\nEarlier chat:\n${past}\n\nRequest: ${question}`,
+    });
+    reply.textContent = answer;
+    history.push({ question, answer });
+    if (sources.length) {
+      const box = document.createElement("details");
+      const title = document.createElement("summary");
+      title.textContent = "Sources";
+      box.append(title, ...sources.map((c) => {
+        const p = document.createElement("p");
+        p.textContent = `${c.file}: ${c.text.slice(0, 200)}...`;
+        return p;
+      }));
+      reply.append(box);
+    }
+  } catch (err) {
+    reply.textContent = err.message;
+  }
+  busy = false;
+}
+
+function send() {
+  const question = $("q").value.trim();
+  if (!question || busy || !index.length) return;
+  $("q").value = "";
+  ask(question, false);
+}
+$("send").onclick = send;
+$("q").onkeydown = (e) => { if (e.key === "Enter") send(); };
+document.querySelectorAll("[data-task]").forEach((b) => (b.onclick = () => ask(b.dataset.task, true)));
+</script>
+
+<footer>Made by <b>Derek Obidu</b></footer>
+</body>
+</html>
